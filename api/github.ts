@@ -212,6 +212,101 @@ router.get(
 );
 
 router.get(
+  ['/teams/:teamId/commits', '/api/github/teams/:teamId/commits'],
+  authenticate,
+  async (req: AuthRequest, res: Response) => {
+    const teamIdParam = req.params.teamId;
+    const teamId = parseInt(typeof teamIdParam === 'string' ? teamIdParam : teamIdParam[0], 10);
+    const scope = req.query.scope === undefined ? 'project' : req.query.scope;
+
+    if (Number.isNaN(teamId)) {
+      return res.status(400).json({ error: 'Invalid team ID' });
+    }
+    if (scope !== 'project' && scope !== 'mine') {
+      return res.status(400).json({ error: 'Invalid commit scope' });
+    }
+
+    try {
+      const team = await prisma.team.findFirst({
+        where: {
+          id: teamId,
+          members: { some: { userId: req.userId! } },
+        },
+        include: {
+          githubRepository: {
+            include: { installation: true },
+          },
+        },
+      });
+
+      if (!team) {
+        return res.status(404).json({ error: 'Team not found' });
+      }
+      if (!team.githubRepository) {
+        return res.status(400).json({ error: 'This team does not have a GitHub repository connected' });
+      }
+
+      let author: string | undefined;
+      if (scope === 'mine') {
+        const user = await prisma.user.findUnique({
+          where: { id: req.userId! },
+          select: { email: true, githubLogin: true },
+        });
+        if (!user) {
+          return res.status(404).json({ error: 'User not found' });
+        }
+        author = user.githubLogin || user.email;
+      }
+
+      const repository = team.githubRepository;
+      const installationToken = await createInstallationAccessToken(
+        repository.installation.githubInstallationId
+      );
+      const query = new URLSearchParams({
+        sha: repository.defaultBranch || team.defaultBranch || 'HEAD',
+        per_page: '100',
+      });
+      if (author) {
+        query.set('author', author);
+      }
+
+      const commits = await githubRequest(
+        `/repos/${encodeURIComponent(repository.ownerLogin)}/${encodeURIComponent(repository.name)}/commits?${query}`,
+        { token: installationToken.token }
+      );
+      if (!Array.isArray(commits)) {
+        throw new Error('GitHub returned an invalid commits response');
+      }
+
+      const formattedCommits = commits.map((commit: any) => ({
+        sha: commit.sha,
+        shortSha: commit.sha?.substring(0, 7) || '',
+        message: commit.commit?.message || '',
+        author: commit.commit?.author?.name || 'Unknown',
+        email: commit.commit?.author?.email || '',
+        date: commit.commit?.author?.date || '',
+        htmlUrl: commit.html_url || '',
+        avatarUrl: commit.author?.avatar_url || '',
+        username: commit.author?.login || '',
+      }));
+
+      res.json({
+        teamId,
+        scope,
+        branch: repository.defaultBranch || team.defaultBranch,
+        repository: repository.fullName,
+        author: scope === 'mine' ? author : null,
+        commits: formattedCommits,
+        total: formattedCommits.length,
+      });
+    } catch (error: any) {
+      console.error('Fetch project commits error:', error);
+      res.status(500).json({ error: error.message || 'Failed to fetch project commits' });
+    }
+  }
+);
+
+router.get(
   ['/tickets/:ticketId/commits', '/api/github/tickets/:ticketId/commits'],
   authenticate,
   async (req: AuthRequest, res: Response) => {

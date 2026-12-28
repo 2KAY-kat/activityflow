@@ -1,4 +1,4 @@
-const CACHE_NAME = 'activity-flow-v2';
+const CACHE_NAME = 'activity-flow-v4';
 const urlsToCache = [
     '/',
     '/index.html',
@@ -8,6 +8,8 @@ const urlsToCache = [
     '/js/api.js',
     '/js/theme.js',
     '/js/health.js',
+    '/js/dom.js',
+    '/js/features/commits.js',
     '/manifest.json'
 ];
 

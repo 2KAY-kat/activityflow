@@ -24,6 +24,7 @@
             <div class="header-controls">
                 <div class="header-primary-actions">
                     <button id="headerNewTicket" class="btn btn-primary header-primary-btn" onclick="openTicketModal()" style="display: none;"><i class="fa-solid fa-plus"></i> <span>New Ticket</span></button>
+                    <button id="headerCommitsBtn" class="btn btn-ghost header-primary-btn" onclick="viewProjectCommits()" style="display: none;" aria-label="View project commits"><i class="fa-solid fa-code-commit"></i> <span>Commits</span></button>
                     <button id="headerLogin" class="btn btn-primary header-primary-btn" onclick="document.getElementById('authModal').classList.add('active')" style="display: none;"><i class="fa-solid fa-right-to-bracket"></i> <span>Sign In</span></button>
                 </div>
                 <div id="currentUserBadge" class="user-badge" style="display: none;"></div>
@@ -118,34 +119,48 @@
     </main>
 
     <!-- Commits Page -->
-    <section class="commits-page" id="commitsPage" style="display: none;">
+    <section class="commits-page" id="commitsPage" style="display: none;" aria-labelledby="commitsPageTitle">
         <div class="commits-header">
-            <button class="btn-back" onclick="navigateToDashboard()"><i class="fa-solid fa-arrow-left"></i> Back</button>
+            <button class="btn-back" onclick="navigateToDashboard()" aria-label="Back to board"><i class="fa-solid fa-arrow-left"></i><span>Board</span></button>
             <div class="commits-title-section">
+                <span class="commits-eyebrow"><i class="fa-solid fa-code-commit"></i> REPOSITORY ACTIVITY</span>
                 <h2 id="commitsPageTitle">Commit History</h2>
+                <p id="commitsPageDescription" class="commits-description">Follow changes across your project.</p>
                 <div id="commitsPageMeta" class="commits-meta">
                     <span id="commitsBranch" class="meta-badge"><i class="fa-solid fa-code-branch"></i> <span></span></span>
                     <span id="commitsRepo" class="meta-badge"><i class="fa-solid fa-book"></i> <span></span></span>
                 </div>
             </div>
-            <button class="icon-btn" onclick="refreshCommits()" title="Refresh commits"><i class="fa-solid fa-rotate"></i></button>
+            <button class="icon-btn" onclick="refreshCommits()" title="Refresh commits" aria-label="Refresh commits"><i class="fa-solid fa-rotate"></i></button>
         </div>
 
         <div class="commits-container">
-            <div id="commitsLoading" class="commits-loading" style="display: none;">
+            <div id="projectCommitsControls" class="commits-controls" style="display: none;">
+                <div>
+                    <h3>Activity feed</h3>
+                    <p>Browse the latest commits from this repository.</p>
+                </div>
+                <div class="commits-tabs" role="group" aria-label="Choose commits to display">
+                    <button type="button" id="projectCommitsButton" class="commits-tab active" aria-pressed="true" onclick="showProjectCommits('project')">Project</button>
+                    <button type="button" id="myCommitsButton" class="commits-tab" aria-pressed="false" onclick="showProjectCommits('mine')">My commits</button>
+                </div>
+            </div>
+            <p id="commitsScopeHelp" class="commits-scope-help" style="display: none;">Project shows the latest 100 commits. My commits matches your linked GitHub username or account email.</p>
+            <div id="commitsCount" class="commits-count" style="display: none;"></div>
+            <div id="commitsLoading" class="commits-loading" style="display: none;" role="status" aria-live="polite">
                 <div class="spinner"></div>
                 <p>Loading commits...</p>
             </div>
 
-            <div id="commitsError" class="commits-error" style="display: none;"></div>
+            <div id="commitsError" class="commits-error" style="display: none;" role="alert"></div>
 
-            <div id="commitsTimeline" class="commits-timeline">
+            <div id="commitsTimeline" class="commits-timeline" aria-live="polite">
                 <!-- Commits render here -->
             </div>
 
             <div id="commitsEmpty" class="commits-empty" style="display: none;">
                 <i class="fa-solid fa-inbox"></i>
-                <p>No commits found for this branch</p>
+                <p>No commits found for this selection</p>
             </div>
         </div>
     </section>
