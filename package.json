@@ -6,7 +6,7 @@
     "dev": "ts-node server.ts",
     "start": "node dist/server.js",
     "build": "tsc",
-    "test": "echo \"Error: no test specified\" && exit 1",
+    "test": "node --test -r ts-node/register test/*.test.ts",
     "postinstall": "prisma generate"
   },
   "repository": {

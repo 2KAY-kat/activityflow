@@ -8,6 +8,10 @@ import { markTeamMemberActive } from './utils/presence';
 import { isRepoCollaborator, isTeamAssignee, isTeamMember } from './utils/team-access';
 import { buildTicketKey } from './utils/ticket-key';
 import { sendTicketAssignmentNotification } from './utils/assignment-notifications';
+import {
+  buildLifecycleFieldsForCreate,
+  buildLifecycleFieldsForUpdate,
+} from './services/ticket-lifecycle';
 
 const app = express();
 app.use(express.json());
@@ -41,54 +45,6 @@ type TeamContext = {
   githubRepoId: number | null;
 } | null;
 
-function buildLifecycleFieldsForCreate(status: string) {
-  const now = new Date();
-
-  if (status === 'Done') {
-    return {
-      startedAt: now,
-      completedAt: now,
-    };
-  }
-
-  if (status === 'In Progress') {
-    return {
-      startedAt: now,
-      completedAt: null,
-    };
-  }
-
-  return {};
-}
-
-function buildLifecycleFieldsForUpdate(
-  status: string | undefined,
-  existingTicket: { startedAt: Date | null; completedAt: Date | null }
-) {
-  if (!status) {
-    return {};
-  }
-
-  const now = new Date();
-
-  if (status === 'Done') {
-    return {
-      startedAt: existingTicket.startedAt || now,
-      completedAt: existingTicket.completedAt || now,
-    };
-  }
-
-  if (status === 'In Progress') {
-    return {
-      startedAt: existingTicket.startedAt || now,
-      completedAt: null,
-    };
-  }
-
-  return {
-    completedAt: null,
-  };
-}
 
 async function getTeamContext(teamId: number): Promise<TeamContext> {
   return prisma.team.findUnique({

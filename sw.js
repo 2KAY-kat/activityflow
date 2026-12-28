@@ -5,6 +5,9 @@ const urlsToCache = [
     '/css/style.css',
     '/js/script.js',
     '/js/toast.js',
+    '/js/api.js',
+    '/js/theme.js',
+    '/js/health.js',
     '/manifest.json'
 ];
 
