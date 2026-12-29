@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#3b82f6">
+    <title>DevTickets | Agile Board</title>
+    <link rel="stylesheet" href="/css/style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"/>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+
+<header class="app-header">
+        <div class="header-container">
+            <div class="brand">
+                <div class="brand-icon"><i class="fa-solid fa-code-branch"></i></div>
+                <div class="brand-text">
+                    <h1>DevTickets</h1>
+                    <span id="currentTeamDisplay" class="team-title-badge"></span>
+                </div>
+            </div>
+            
+            <div class="header-controls">
+                <div class="header-primary-actions">
+                    <button id="headerNewTicket" class="btn btn-primary header-primary-btn" onclick="openTicketModal()" style="display: none;"><i class="fa-solid fa-plus"></i> <span>New Ticket</span></button>
+                    <button id="headerCommitsBtn" class="btn btn-ghost header-primary-btn" onclick="viewProjectCommits()" style="display: none;" aria-label="View project commits"><i class="fa-solid fa-code-commit"></i> <span>Commits</span></button>
+                    <button id="headerLogin" class="btn btn-primary header-primary-btn" onclick="document.getElementById('authModal').classList.add('active')" style="display: none;"><i class="fa-solid fa-right-to-bracket"></i> <span>Sign In</span></button>
+                </div>
+                <div id="currentUserBadge" class="user-badge" style="display: none;"></div>
+                <div class="user-profile">
+                    <button id="headerTeamsBtn" class="icon-btn" onclick="openTeamsModal()" title="Teams"><i class="fa-solid fa-users"></i></button>
+                    <button class="icon-btn" onclick="toggleTheme()" title="Toggle Theme"><i class="fa-solid fa-moon" id="themeIcon"></i></button>
+                    <button id="headerSyncBtn" class="icon-btn" onclick="syncData()" title="Sync Data"><i class="fa-solid fa-rotate"></i></button>
+                    <div style="position: relative; display: none;" id="logoutBtnContainer">
+                        <button class="icon-btn" id="logoutBtn" onclick="toggleAccountDropdown()" title="Account"><i class="fa-solid fa-arrow-right-from-bracket"></i></button>
+                        <!-- Account Switcher Dropdown -->
+                        <div id="accountSwitcherDropdown" class="account-dropdown">
+                            <div id="currentAccountDropdown" class="dropdown-item current-account-item"></div>
+                            <div class="dropdown-divider"></div>
+                            <div id="accountsDropdownList" class="dropdown-accounts"></div>
+                            <div class="dropdown-divider"></div>
+                            <button class="dropdown-item" onclick="addAnotherAccount()">
+                                <i class="fa-solid fa-user-plus"></i> Add account
+                            </button>
+                            <button class="dropdown-item danger" onclick="logout()">
+                                <i class="fa-solid fa-arrow-right-from-bracket"></i> Sign out
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Board Area (Dashboard) -->
+    <main class="board-container" id="dashboard" style="display: none;">
+        <!-- To Do Column -->
+        <section class="column" data-status="To Do">
+            <div class="column-header">
+                <h2 class="column-title">To Do <span class="ticket-count" id="count-todo">0</span></h2>
+            </div>
+            <div class="column-body" id="col-todo" ondrop="drop(event)" ondragover="allowDrop(event)">
+                <!-- Tickets render here -->
+            </div>
+        </section>
+
+        <!-- In Progress Column -->
+        <section class="column" data-status="In Progress">
+            <div class="column-header">
+                <h2 class="column-title">In Progress <span class="ticket-count" id="count-inprogress">0</span></h2>
+            </div>
+            <div class="column-body" id="col-inprogress" ondrop="drop(event)" ondragover="allowDrop(event)">
+                <!-- Tickets render here -->
+            </div>
+        </section>
+
+        <!-- Done Column -->
+        <section class="column" data-status="Done">
+            <div class="column-header">
+                <h2 class="column-title">Done <span class="ticket-count" id="count-done">0</span></h2>
+            </div>
+            <div class="column-body" id="col-done" ondrop="drop(event)" ondragover="allowDrop(event)">
+                <!-- Tickets render here -->
+            </div>
+        </section>
+    </main>
+
+    <footer class="app-footer">
+        <div class="footer-container">
+            <div class="footer-info">
+                <p>&copy; 2026 zennertekh All rights reserved.</p>
+            </div>
+            <div class="footer-status">
+                <div id="footerHealth" class="status-indicator">
+                    <span class="status-dot"></span>
+                    <span class="status-text">System Checking...</span>
+                </div>
+            </div>
+        </div>
+    </footer>
+
+    <div id="ticketModal" class="modal-overlay">
+        <div class="modal">
+            <div class="modal-header">
+                <h3 id="modalTitle">Create Ticket</h3>
+                <button class="icon-btn close-modal" onclick="closeTicketModal()"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <form id="ticketForm" class="modal-body">
+                <div class="form-group">
+                    <label for="ticketTitle">Title</label>
+                    <input type="text" id="ticketTitle" placeholder="e.g. Fix login API bug" required autocomplete="off">
+                </div>
+                <div class="form-group">
+                    <label for="ticketDescription">Description (Optional)</label>
+                    <textarea id="ticketDescription" rows="4" placeholder="Add additional details or steps to reproduce..."></textarea>
+                </div>
+                <div class="form-row">
+                    <div class="form-group half">
+                        <label for="ticketPriority">Priority</label>
+                        <select id="ticketPriority">
+                            <option value="Low">Low</option>
+                            <option value="Medium" selected>Medium</option>
+                            <option value="High">High</option>
+                        </select>
+                    </div>
+                    <div class="form-group half">
+                        <label for="ticketStatus">Status</label>
+                        <select id="ticketStatus">
+                            <option value="To Do" selected>To Do</option>
+                            <option value="In Progress">In Progress</option>
+                            <option value="Done">Done</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label for="ticketAssignee">Assignee</label>
+                    <select id="ticketAssignee" class="form-control">
+                        <option value="">Unassigned</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="ticketGitHubBranch">GitHub Branch <span style="color: var(--text-muted); font-weight: 400;">(optional)</span></label>
+                    <input type="text" id="ticketGitHubBranch" placeholder="e.g. feature/login-fix" autocomplete="off" style="font-family: 'Monaco', 'Menlo', 'Ubuntu Mono', monospace; font-size: 0.9rem;">
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-ghost" onclick="closeTicketModal()">Cancel</button>
+                    <button type="submit" class="btn btn-primary" id="saveTicketBtn">Save Ticket</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Teams Modal -->
+    <div id="teamsModal" class="modal-overlay">
+        <div class="modal teams-modal">
+            <div class="modal-header">
+                <h3><i class="fa-solid fa-users"></i> Team Management</h3>
+                <button class="icon-btn close-modal" onclick="closeModal('teamsModal')"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div class="teams-container">
+                <div class="teams-section">
+                    <h4>Current Team</h4>
+                    <div id="activeTeamInfo" class="active-team-card">
+                        <p>No team selected</p>
+                    </div>
+                </div>
+                
+                <div class="teams-tabs">
+                    <button id="teamsTabButtonMyTeams" class="tab-btn active" onclick="switchTeamTab('myTeams')"><i class="fa-solid fa-users"></i> My Teams</button>
+                    <button id="teamsTabButtonJoinCreate" class="tab-btn" onclick="switchTeamTab('joinCreate')"><i class="fa-solid fa-plus"></i> Join / Create</button>
+                </div>
+
+                <div id="myTeamsTab" class="tab-content active">
+                    <div id="teamsList" class="teams-list">
+                        <!-- Teams will be loaded here -->
+                    </div>
+                    <div id="teamMembersSection" style="display: none; margin-top: 20px;">
+                        <h4>Team Members</h4>
+                        <div id="teamGitHubStatus" style="display: none; margin: 12px 0 16px 0;"></div>
+                        <div id="teamInvitePanel" style="display: none; margin: 0 0 16px 0;"></div>
+                        <ul id="teamMembersList" class="members-list">
+                            <!-- Members will be loaded here -->
+                        </ul>
+                    </div>
+                </div>
+
+                <div id="joinCreateTab" class="tab-content">
+                    <div class="team-form">
+                        <h5>Create New Team</h5>
+                        <div class="form-group">
+                            <input type="text" id="newTeamName" placeholder="Team Name" class="form-control">
+                        </div>
+                        <div class="form-group" style="margin-top: 12px;">
+                            <label for="newTeamSourceType">Team Type</label>
+                            <select id="newTeamSourceType" class="form-control" onchange="toggleTeamSourceFields()">
+                                <option value="MANUAL" selected>Manual / Personal</option>
+                                <option value="GITHUB">GitHub Repo</option>
+                            </select>
+                        </div>
+                <div class="form-group" id="githubTeamFields" style="display: none; margin-top: 12px;">
+                            <label for="githubRepositorySelect">GitHub Repository</label>
+                            <select id="githubRepositorySelect" class="form-control">
+                                <option value="">Select a synced repository</option>
+                            </select>
+                            <button type="button" id="installGitHubAppBtn" class="btn btn-ghost btn-block" onclick="installGitHubApp()" style="margin-top: 10px;">Install GitHub App</button>
+                            <button type="button" id="syncGitHubReposBtn" class="btn btn-ghost btn-block" onclick="syncGitHubRepositories()" style="margin-top: 10px;">Sync GitHub Repositories</button>
+                            <div style="font-size: 0.8rem; color: var(--text-muted); margin-top: 8px;">
+                                Choose from repositories already synced into ActivityFlow.
+                            </div>
+                        </div>
+                        <button class="btn btn-primary btn-block" onclick="createTeam()" style="margin-top: 10px;">Create Team</button>
+                    </div>
+                    <hr style="margin: 20px 0; border-color: var(--border-color);">
+                    <div class="team-form">
+                        <h5>Join a Team</h5>
+                        <div class="form-group">
+                            <input type="text" id="inviteCodeInput" placeholder="Invite Code (e.g. ABCD1234)" class="form-control">
+                            <button class="btn btn-primary btn-block" onclick="joinTeam()" style="margin-top: 10px;">Join Team</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+
+
+
+    <!-- Delete Confirmation Modal -->
+    <div id="deleteModal" class="modal-overlay">
+        <div class="modal delete-modal">
+            <div class="modal-icon-container">
+                <div class="modal-icon danger-icon"><i class="fa-solid fa-triangle-exclamation"></i></div>
+            </div>
+            <h3 class="modal-title-center">Delete Ticket?</h3>
+            <p class="modal-desc-center">Are you sure you want to delete this ticket? This action cannot be undone.</p>
+            <div class="modal-footer center-buttons">
+                <button class="btn btn-ghost" onclick="closeDeleteModal()">Cancel</button>
+                <button class="btn btn-danger" onclick="confirmDelete()">Delete</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="deleteTeamModal" class="modal-overlay">
+        <div class="modal delete-modal">
+            <div class="modal-icon-container">
+                <div class="modal-icon danger-icon"><i class="fa-solid fa-trash"></i></div>
+            </div>
+            <h3 class="modal-title-center">Delete Team?</h3>
+            <p id="deleteTeamMessage" class="modal-desc-center">This will remove the team and its tickets for everyone in it.</p>
+            <div class="modal-footer center-buttons">
+                <button class="btn btn-ghost" onclick="closeDeleteTeamModal()">Cancel</button>
+                <button class="btn btn-danger" onclick="confirmDeleteTeam()">Delete Team</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="toast-container" class="toast-container"></div>
+    <script type="module" src="../js/script.js"></script>
+</body>
+</html>
